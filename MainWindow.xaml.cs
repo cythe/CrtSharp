@@ -34,6 +34,27 @@ public partial class MainWindow : Window
 
     private void ToggleSidebar_Click(object sender, RoutedEventArgs e) => ToggleSidebar();
 
+    private double _sidebarDragWidth;
+
+    private void SidebarSplitter_DragStarted(object sender, System.Windows.Controls.Primitives.DragStartedEventArgs e) =>
+        _sidebarDragWidth = SidebarColumn.ActualWidth;
+
+    private void SidebarSplitter_DragDelta(object sender, System.Windows.Controls.Primitives.DragDeltaEventArgs e)
+    {
+        if (!_sidebarVisible)
+        {
+            return;
+        }
+
+        // 自己算并夹住侧栏宽度，而不是让 GridSplitter 任意改列宽：
+        // 否则拖到窗口外时终端列会被压成 0 且分隔条跑出可视区，再也拖不回来。
+        var available = Math.Max(0, ActualWidth - 16); // 扣掉窗口边框
+        var maxSidebar = Math.Max(170, available - TerminalColumn.MinWidth - 5);
+        _sidebarDragWidth = Math.Clamp(_sidebarDragWidth + e.HorizontalChange, 170, maxSidebar);
+        SidebarColumn.Width = new GridLength(_sidebarDragWidth);
+        e.Handled = true;
+    }
+
     private void ToggleSidebar()
     {
         if (_sidebarVisible)
