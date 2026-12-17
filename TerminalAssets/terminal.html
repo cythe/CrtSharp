@@ -7,6 +7,12 @@
   <style>
     html, body, #terminal { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #0c0c0c; }
     .xterm { padding: 6px 8px; box-sizing: border-box; }
+    /* 细窄的终端滚动条，贴合暗色主题 */
+    .xterm .xterm-scrollable-element > .scrollbar.vertical { width: 10px !important; }
+    .xterm .xterm-scrollable-element > .scrollbar.vertical > .slider {
+      width: 6px !important; left: 2px !important; border-radius: 3px !important;
+      transition: background 120ms linear;
+    }
   </style>
 </head>
 <body>
@@ -31,7 +37,10 @@
       selectionBackground: '#264f78', black: '#0c0c0c', red: '#c50f1f', green: '#13a10e',
       yellow: '#c19c00', blue: '#0037da', magenta: '#881798', cyan: '#3a96dd', white: '#cccccc',
       brightBlack: '#767676', brightRed: '#e74856', brightGreen: '#16c60c', brightYellow: '#f9f1a5',
-      brightBlue: '#3b78ff', brightMagenta: '#b4009e', brightCyan: '#61d6d6', brightWhite: '#f2f2f2'
+      brightBlue: '#3b78ff', brightMagenta: '#b4009e', brightCyan: '#61d6d6', brightWhite: '#f2f2f2',
+      scrollbarSliderBackground: 'rgba(255,255,255,0.14)',
+      scrollbarSliderHoverBackground: 'rgba(255,255,255,0.26)',
+      scrollbarSliderActiveBackground: 'rgba(255,255,255,0.38)'
     }
   });
   const fitAddon = new FitAddon.FitAddon();
@@ -138,10 +147,13 @@
       }
     };
     const theme = themes[settings.theme] || themes.Dark;
+    const scrollbarTheme = settings.theme === 'Light'
+      ? { scrollbarSliderBackground: 'rgba(0,0,0,0.18)', scrollbarSliderHoverBackground: 'rgba(0,0,0,0.30)', scrollbarSliderActiveBackground: 'rgba(0,0,0,0.42)' }
+      : { scrollbarSliderBackground: 'rgba(255,255,255,0.14)', scrollbarSliderHoverBackground: 'rgba(255,255,255,0.26)', scrollbarSliderActiveBackground: 'rgba(255,255,255,0.38)' };
     const fontName = String(settings.fontFamily || 'Cascadia Mono').replace(/["\\]/g, '');
     terminal.options.fontFamily = `"${fontName}", Consolas, monospace`;
     terminal.options.fontSize = Math.max(8, Math.min(72, Number(settings.fontSize) || 14));
-    terminal.options.theme = theme;
+    terminal.options.theme = { ...theme, ...scrollbarTheme };
     terminal.options.cursorStyle = ['block', 'underline', 'bar'].includes(settings.cursorStyle)
       ? settings.cursorStyle : 'block';
     terminal.options.cursorBlink = Boolean(settings.cursorBlink);
