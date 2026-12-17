@@ -104,7 +104,7 @@ public partial class MainWindow : Window
         _sessionStore.Save(_profiles);
     }
 
-    private async Task OpenSessionAsync(SessionProfile profile, string password)
+    private async Task<bool> OpenSessionAsync(SessionProfile profile, string password)
     {
         var terminal = new TerminalView(profile);
         var tab = new TabItem { Content = terminal };
@@ -123,7 +123,7 @@ public partial class MainWindow : Window
 
         await terminal.InitializeAsync();
         await terminal.WriteTextAsync($"\u001b[38;5;45m正在连接 {profile.DisplayTarget}…\u001b[0m\r\n");
-        await ConnectActiveSessionAsync(tab, active, isReconnect: false);
+        return await ConnectActiveSessionAsync(tab, active, isReconnect: false);
     }
 
     private void WireTerminalEvents(TabItem tab, ActiveSession active)
@@ -228,16 +228,17 @@ public partial class MainWindow : Window
             });
     }
 
-    private async Task ConnectActiveSessionAsync(
+    private async Task<bool> ConnectActiveSessionAsync(
         TabItem tab,
         ActiveSession active,
         bool isReconnect)
     {
         if (active.IsConnecting || active.IsClosing)
         {
-            return;
+            return false;
         }
 
+        var connected = false;
         active.IsConnecting = true;
         active.ReconnectReady = false;
         active.ReconnectPromptShown = false;
@@ -267,6 +268,7 @@ public partial class MainWindow : Window
             await active.Connection.ConnectAsync(active.ConnectionCancellation.Token);
             active.Status = "已连接";
             await active.Terminal.FocusTerminalAsync();
+            connected = true;
         }
         catch (OperationCanceledException)
         {
@@ -290,6 +292,8 @@ public partial class MainWindow : Window
                 await active.Terminal.FocusTerminalAsync();
             }
         }
+
+        return connected;
     }
 
     private static bool IsEnter(string input) => input.Contains('\r') || input.Contains('\n');
@@ -463,10 +467,52 @@ public partial class MainWindow : Window
 
     private async void SessionList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (SessionList.SelectedItem is SessionProfile profile)
+        if (SessionList.SelectedItem is not SessionProfile profile)
         {
-            await ShowConnectionDialogAsync(profile);
+            return;
         }
+
+        var password = TryGetStoredPassword(profile);
+        if (password is null)
+        {
+            // 需要用户输入密码等信息：直接进入编辑/连接对话框
+            await ShowConnectionDialogAsync(profile);
+            return;
+        }
+
+        if (await OpenSessionAsync(profile, password))
+        {
+            return;
+        }
+
+        // 静默连接失败：关闭刚才失败的标签页，弹出编辑框让用户修改后重试
+        if (TerminalTabs.SelectedItem is TabItem failedTab)
+        {
+            await CloseTabAsync(failedTab);
+        }
+        await ShowConnectionDialogAsync(profile);
+    }
+
+    private static string? TryGetStoredPassword(SessionProfile profile)
+    {
+        if (profile.Protocol != ConnectionProtocol.Ssh)
+        {
+            return string.Empty;
+        }
+
+        // 私钥认证的口令不落盘：先用空口令尝试，加密私钥失败后会再弹编辑框
+        if (profile.SshAuthentication == SshAuthenticationMode.PrivateKey)
+        {
+            return string.Empty;
+        }
+
+        if (profile.RememberPassword &&
+            SecretProtector.TryUnprotect(profile.ProtectedPassword, out var savedPassword))
+        {
+            return savedPassword;
+        }
+
+        return null;
     }
 
     private async void ConnectSelected_Click(object sender, RoutedEventArgs e)
