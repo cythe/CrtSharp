@@ -171,6 +171,7 @@ public partial class MainWindow : Window
     private void WireTerminalEvents(TabItem tab, ActiveSession active)
     {
         active.Terminal.ToggleSidebarRequested += (_, _) => ToggleSidebar();
+        active.Terminal.FindRequested += (_, _) => OpenFindDialog(active.Terminal);
 
         active.Terminal.InputReceived += async (_, args) =>
         {

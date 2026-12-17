@@ -26,6 +26,12 @@ public sealed class TerminalOutputEventArgs(byte[] data) : EventArgs
     public byte[] Data { get; } = data;
 }
 
+public sealed class TerminalSearchResultEventArgs(int index, int count) : EventArgs
+{
+    public int Index { get; } = index;
+    public int Count { get; } = count;
+}
+
 public partial class TerminalView : UserControl, IDisposable
 {
     private readonly TaskCompletionSource _ready = new(
@@ -48,6 +54,8 @@ public partial class TerminalView : UserControl, IDisposable
     public event EventHandler<TerminalOutputEventArgs>? OutputWritten;
     public event EventHandler? Disposed;
     public event EventHandler? ToggleSidebarRequested;
+    public event EventHandler? FindRequested;
+    public event EventHandler<TerminalSearchResultEventArgs>? SearchResultsChanged;
 
     public Task InitializeAsync()
     {
@@ -127,25 +135,43 @@ public partial class TerminalView : UserControl, IDisposable
         await Browser.CoreWebView2.ExecuteScriptAsync("window.focus(); window.crtFocus()");
     }
 
-    public async Task ShowSearchAsync()
+    public async Task FindAsync(string query, bool caseSensitive, bool previous, bool incremental)
     {
-        await InitializeAsync();
-        SearchBar.Visibility = Visibility.Visible;
-        await Dispatcher.InvokeAsync(() =>
+        if (_disposed)
         {
-            SearchTextBox.Focus();
-            Keyboard.Focus(SearchTextBox);
-            SearchTextBox.SelectAll();
-        }, DispatcherPriority.Input);
+            return;
+        }
+        await InitializeAsync();
+        if (_disposed)
+        {
+            return;
+        }
+        if (string.IsNullOrEmpty(query))
+        {
+            await ClearSearchAsync();
+            return;
+        }
+
+        var serializedQuery = JsonSerializer.Serialize(query);
+        var caseFlag = caseSensitive ? "true" : "false";
+        var incrementalFlag = incremental ? "true" : "false";
+        var function = previous ? "crtFindPrevious" : "crtFindNext";
+        await Browser.CoreWebView2.ExecuteScriptAsync(
+            $"window.{function}({serializedQuery}, {caseFlag}, {(previous ? "false" : incrementalFlag)})");
     }
 
-    public async Task HideSearchAsync()
+    public async Task ClearSearchAsync()
     {
-        SearchBar.Visibility = Visibility.Collapsed;
-        SearchResultText.Text = string.Empty;
+        if (_disposed)
+        {
+            return;
+        }
         await InitializeAsync();
+        if (_disposed)
+        {
+            return;
+        }
         await Browser.CoreWebView2.ExecuteScriptAsync("window.crtClearSearch()");
-        await FocusTerminalAsync();
     }
 
     public async Task ClearAsync()
@@ -260,59 +286,6 @@ public partial class TerminalView : UserControl, IDisposable
         Browser.Dispose();
     }
 
-    private async Task SearchAsync(bool previous, bool incremental)
-    {
-        var query = SearchTextBox.Text;
-        if (string.IsNullOrEmpty(query))
-        {
-            SearchResultText.Text = string.Empty;
-            await Browser.CoreWebView2.ExecuteScriptAsync("window.crtClearSearch()");
-            return;
-        }
-
-        await InitializeAsync();
-        var serializedQuery = JsonSerializer.Serialize(query);
-        var caseSensitive = MatchCaseBox.IsChecked == true ? "true" : "false";
-        var function = previous ? "crtFindPrevious" : "crtFindNext";
-        var result = await Browser.CoreWebView2.ExecuteScriptAsync(
-            $"window.{function}({serializedQuery}, {caseSensitive}, {(incremental ? "true" : "false")})");
-        if (string.Equals(result, "false", StringComparison.OrdinalIgnoreCase))
-        {
-            SearchResultText.Text = "无结果";
-        }
-    }
-
-    private async void SearchTextBox_TextChanged(object sender, TextChangedEventArgs e) =>
-        await SearchAsync(previous: false, incremental: true);
-
-    private async void SearchTextBox_KeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Escape)
-        {
-            e.Handled = true;
-            await HideSearchAsync();
-        }
-        else if (e.Key == Key.Enter)
-        {
-            e.Handled = true;
-            await SearchAsync(
-                previous: Keyboard.Modifiers.HasFlag(ModifierKeys.Shift),
-                incremental: false);
-        }
-    }
-
-    private async void SearchPrevious_Click(object sender, RoutedEventArgs e) =>
-        await SearchAsync(previous: true, incremental: false);
-
-    private async void SearchNext_Click(object sender, RoutedEventArgs e) =>
-        await SearchAsync(previous: false, incremental: false);
-
-    private async void MatchCaseBox_Click(object sender, RoutedEventArgs e) =>
-        await SearchAsync(previous: false, incremental: true);
-
-    private async void CloseSearch_Click(object sender, RoutedEventArgs e) =>
-        await HideSearchAsync();
-
     private async Task PasteClipboardCoreAsync()
     {
         if (!Clipboard.ContainsText())
@@ -360,7 +333,7 @@ public partial class TerminalView : UserControl, IDisposable
                     await PasteClipboardCoreAsync();
                     break;
                 case "find":
-                    await ShowSearchAsync();
+                    FindRequested?.Invoke(this, EventArgs.Empty);
                     break;
                 case "toggleSidebar":
                     ToggleSidebarRequested?.Invoke(this, EventArgs.Empty);
@@ -368,9 +341,8 @@ public partial class TerminalView : UserControl, IDisposable
                 case "searchResults":
                     var count = root.GetProperty("count").GetInt32();
                     var index = root.GetProperty("index").GetInt32();
-                    SearchResultText.Text = count == 0
-                        ? "无结果"
-                        : index >= 0 ? $"{index + 1}/{count}" : $"{count}+";
+                    SearchResultsChanged?.Invoke(
+                        this, new TerminalSearchResultEventArgs(index, count));
                     break;
             }
         }
