@@ -19,7 +19,8 @@ public partial class NewSessionDialog : Window
         TerminalColorTheme.Dark,
         TerminalCursorStyle.Block,
         true,
-        "user@host:~$ echo CrtSharp 终端预览");
+        "user@host:~$ echo CrtSharp 终端预览",
+        TerminalAppearanceSettings.DefaultWordSeparator);
 
     public NewSessionDialog(SessionProfile? profile = null, bool editOnly = false)
     {
@@ -324,6 +325,7 @@ public partial class NewSessionDialog : Window
         profile.TerminalCursorStyle = _terminalAppearance.CursorStyle;
         profile.TerminalCursorBlink = _terminalAppearance.CursorBlink;
         profile.TerminalPreviewText = _terminalAppearance.PreviewText;
+        profile.TerminalWordSeparator = _terminalAppearance.WordSeparator;
 
         if (protocol == ConnectionProtocol.Serial)
         {

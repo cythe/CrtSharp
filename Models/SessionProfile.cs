@@ -43,6 +43,7 @@ public sealed class SessionProfile
     public TerminalCursorStyle TerminalCursorStyle { get; set; } = TerminalCursorStyle.Block;
     public bool TerminalCursorBlink { get; set; } = true;
     public string TerminalPreviewText { get; set; } = "user@host:~$ echo CrtSharp 终端预览";
+    public string TerminalWordSeparator { get; set; } = TerminalAppearanceSettings.DefaultWordSeparator;
 
     [JsonIgnore]
     public string DisplayTarget => Protocol == ConnectionProtocol.Serial
@@ -75,7 +76,8 @@ public sealed class SessionProfile
         TerminalTheme = TerminalTheme,
         TerminalCursorStyle = TerminalCursorStyle,
         TerminalCursorBlink = TerminalCursorBlink,
-        TerminalPreviewText = TerminalPreviewText
+        TerminalPreviewText = TerminalPreviewText,
+        TerminalWordSeparator = TerminalWordSeparator
     };
 
     public TerminalAppearanceSettings GetTerminalAppearance() => new(
@@ -84,7 +86,8 @@ public sealed class SessionProfile
         TerminalTheme,
         TerminalCursorStyle,
         TerminalCursorBlink,
-        TerminalPreviewText);
+        TerminalPreviewText,
+        TerminalWordSeparator ?? TerminalAppearanceSettings.DefaultWordSeparator);
 
     private static string ParityCode(Parity parity) => parity switch
     {

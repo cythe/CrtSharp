@@ -43,5 +43,6 @@ public partial class MainWindow
         profile.TerminalCursorStyle = settings.CursorStyle;
         profile.TerminalCursorBlink = settings.CursorBlink;
         profile.TerminalPreviewText = settings.PreviewText;
+        profile.TerminalWordSeparator = settings.WordSeparator;
     }
 }

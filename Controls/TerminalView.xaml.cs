@@ -120,7 +120,8 @@ public partial class TerminalView : UserControl, IDisposable
             fontSize = Math.Clamp(settings.FontSize, 8, 72),
             theme = settings.Theme.ToString(),
             cursorStyle = settings.CursorStyle.ToString().ToLowerInvariant(),
-            cursorBlink = settings.CursorBlink
+            cursorBlink = settings.CursorBlink,
+            wordSeparator = settings.WordSeparator ?? TerminalAppearanceSettings.DefaultWordSeparator
         });
         return Browser.CoreWebView2.ExecuteScriptAsync($"window.crtApplyAppearance({payload})");
     }

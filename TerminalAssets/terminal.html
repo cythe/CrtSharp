@@ -183,6 +183,9 @@
     terminal.options.cursorStyle = ['block', 'underline', 'bar'].includes(settings.cursorStyle)
       ? settings.cursorStyle : 'block';
     terminal.options.cursorBlink = Boolean(settings.cursorBlink);
+    if (typeof settings.wordSeparator === 'string') {
+      terminal.options.wordSeparator = settings.wordSeparator;
+    }
     document.body.dataset.theme = settings.theme || 'Dark';
     document.body.style.background = theme.background;
     requestAnimationFrame(() => fitAddon.fit());

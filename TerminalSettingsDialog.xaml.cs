@@ -51,6 +51,8 @@ public partial class TerminalSettingsDialog : Window
         ThemeBox.SelectedValue = settings.Theme;
         CursorStyleBox.SelectedValue = settings.CursorStyle;
         CursorBlinkBox.IsChecked = settings.CursorBlink;
+        WordSeparatorBox.Text = string.IsNullOrEmpty(settings.WordSeparator)
+            ? TerminalAppearanceSettings.DefaultWordSeparator : settings.WordSeparator;
         UpdatePreview();
     }
 
@@ -104,9 +106,15 @@ public partial class TerminalSettingsDialog : Window
             theme,
             cursorStyle,
             CursorBlinkBox.IsChecked == true,
-            PreviewText.Text);
+            PreviewText.Text,
+            string.IsNullOrEmpty(WordSeparatorBox.Text)
+                ? TerminalAppearanceSettings.DefaultWordSeparator
+                : WordSeparatorBox.Text);
         DialogResult = true;
     }
+
+    private void RestoreWordSeparator_Click(object sender, RoutedEventArgs e) =>
+        WordSeparatorBox.Text = TerminalAppearanceSettings.DefaultWordSeparator;
 
     private sealed record EnumOption<T>(string Display, T Value) where T : struct, Enum;
 }

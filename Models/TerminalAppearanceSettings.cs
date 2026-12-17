@@ -21,4 +21,9 @@ public sealed record TerminalAppearanceSettings(
     TerminalColorTheme Theme,
     TerminalCursorStyle CursorStyle,
     bool CursorBlink,
-    string PreviewText);
+    string PreviewText,
+    string WordSeparator)
+{
+    /// <summary>双击选词时的默认分隔符集合（空格 / \ : @ ~ $ # &amp; | ; , ( ) [ ] { } &lt; &gt; ' " `）。</summary>
+    public const string DefaultWordSeparator = @" \:@~$#&|;,()[]{}<>'""`";
+}

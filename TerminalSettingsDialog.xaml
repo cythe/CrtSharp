@@ -1,7 +1,7 @@
 <Window x:Class="CrtSharp.TerminalSettingsDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="终端外观" Height="500" Width="540"
+        Title="终端外观" Height="620" Width="540"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
         Background="#202020" Foreground="#F0F0F0">
     <Window.Resources>
@@ -105,6 +105,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
@@ -146,7 +147,23 @@
                       Foreground="#F0F0F0" VerticalAlignment="Center" Margin="0,12,0,0"/>
         </Grid>
 
-        <Border x:Name="PreviewBorder" Grid.Row="3" Margin="0,5,0,18" Padding="16"
+        <StackPanel Grid.Row="3" Margin="0,12,0,0">
+            <TextBlock Text="双击选词分隔符"/>
+            <Grid Margin="0,5,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="WordSeparatorBox" Grid.Column="0" Padding="6,4"
+                         FontFamily="Cascadia Mono, Consolas"
+                         Background="#333333" Foreground="White" CaretBrush="White" BorderBrush="#555555"/>
+                <Button Grid.Column="1" Content="恢复默认" Padding="12,6" Margin="8,0,0,0" Click="RestoreWordSeparator_Click"/>
+            </Grid>
+            <TextBlock Margin="0,4,0,0" FontSize="11" Foreground="#AAAAAA" TextWrapping="Wrap"
+                       Text="这些字符会被当作词边界；开头的空格用于按空白分词，请保留。留空则双击只选单个字符。"/>
+        </StackPanel>
+
+        <Border x:Name="PreviewBorder" Grid.Row="4" Margin="0,5,0,18" Padding="16"
                 BorderBrush="#666666" BorderThickness="1" CornerRadius="3">
             <StackPanel>
                 <TextBlock Text="预览（可编辑，内容随会话保存）" FontSize="11" Foreground="#AAAAAA"/>
@@ -158,7 +175,7 @@
             </StackPanel>
         </Border>
 
-        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">
+        <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right">
             <Button Content="取消" IsCancel="True"/>
             <Button Content="应用" IsDefault="True" Click="Apply_Click"
                     Background="#0E639C" BorderBrush="#1177BB"/>
