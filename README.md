@@ -23,7 +23,7 @@ Windows 上的多标签 SSH、Telnet 和串口终端客户端，使用 WPF、Web
 - 当前标签滚屏缓存搜索：Ctrl+Shift+F、增量查找、上一个/下一个、匹配计数和大小写选项
 - SSH/Telnet/串口断开后可在原标签按 Enter 重连，保留终端滚屏缓存
 - 连接成功和切换标签时自动聚焦终端输入
-- Ctrl+Shift+C 复制、Ctrl+Shift+V 粘贴；有选区时右键可复制，Ctrl+C 始终发送中断信号
+- Ctrl+Shift+C 复制、Ctrl+Shift+V 粘贴，右键始终粘贴；Ctrl+C 始终发送中断信号
 - “终端”菜单提供全选、复制、粘贴，便于提取完整日志
 
 ## 构建与运行

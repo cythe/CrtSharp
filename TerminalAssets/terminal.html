@@ -76,8 +76,7 @@
   });
   document.addEventListener('contextmenu', event => {
     event.preventDefault();
-    if (terminal.hasSelection()) post({ type: 'copy', data: terminal.getSelection() });
-    else post({ type: 'paste' });
+    post({ type: 'paste' });
   });
 
   const decoder = new TextDecoder('utf-8');
