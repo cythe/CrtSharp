@@ -302,7 +302,8 @@
 
             <GridSplitter x:Name="SidebarSplitter" Grid.Column="1" HorizontalAlignment="Stretch" Background="#3F3F46"
                           ResizeBehavior="PreviousAndNext" ResizeDirection="Columns"
-                          DragStarted="SidebarSplitter_DragStarted" DragDelta="SidebarSplitter_DragDelta"/>
+                          DragStarted="SidebarSplitter_DragStarted" DragDelta="SidebarSplitter_DragDelta"
+                          DragCompleted="SidebarSplitter_DragCompleted"/>
 
             <Grid Grid.Column="2" Background="#0C0C0C">
                 <TabControl x:Name="TerminalTabs" Background="#0C0C0C" BorderThickness="0"

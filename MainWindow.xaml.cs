@@ -17,10 +17,13 @@ public partial class MainWindow : Window
     private static readonly ObservableCollection<SessionProfile> SharedProfiles =
         new(SharedSessionStore.Load());
     private static readonly KnownHostStore SharedKnownHosts = new();
+    private static readonly UiStateStore SharedUiStateStore = new();
 
     private readonly ObservableCollection<SessionProfile> _profiles = SharedProfiles;
     private readonly SessionStore _sessionStore = SharedSessionStore;
     private readonly KnownHostStore _knownHosts = SharedKnownHosts;
+    private readonly UiStateStore _uiStateStore = SharedUiStateStore;
+    private readonly UiState _uiState = SharedUiStateStore.Load();
     private readonly Dictionary<TabItem, ActiveSession> _activeSessions = [];
     private GridLength _sidebarWidth = new(260);
     private bool _sidebarVisible = true;
@@ -30,6 +33,37 @@ public partial class MainWindow : Window
         InitializeComponent();
         SessionList.ItemsSource = _profiles;
         TerminalTabs.PreviewKeyDown += TerminalTabs_PreviewKeyDown;
+        _sidebarWidth = new GridLength(_uiState.SidebarWidth);
+        SidebarColumn.Width = _sidebarWidth;
+        Loaded += (_, _) =>
+        {
+            var maxWidth = Math.Max(170, ActualWidth - TerminalColumn.MinWidth - 5 - 40);
+            if (_sidebarWidth.Value > maxWidth)
+            {
+                _sidebarWidth = new GridLength(maxWidth);
+                SidebarColumn.Width = _sidebarWidth;
+            }
+        };
+    }
+
+    private void SaveUiState()
+    {
+        if (_sidebarVisible && SidebarColumn.ActualWidth >= 170)
+        {
+            _uiState.SidebarWidth = SidebarColumn.ActualWidth;
+        }
+        else
+        {
+            _uiState.SidebarWidth = _sidebarWidth.Value;
+        }
+        try
+        {
+            _uiStateStore.Save(_uiState);
+        }
+        catch (Exception exception)
+        {
+            StatusText.Text = $"保存界面状态失败：{exception.Message}";
+        }
     }
 
     private void ToggleSidebar_Click(object sender, RoutedEventArgs e) => ToggleSidebar();
@@ -53,6 +87,12 @@ public partial class MainWindow : Window
         _sidebarDragWidth = Math.Clamp(_sidebarDragWidth + e.HorizontalChange, 170, maxSidebar);
         SidebarColumn.Width = new GridLength(_sidebarDragWidth);
         e.Handled = true;
+    }
+
+    private void SidebarSplitter_DragCompleted(object sender, System.Windows.Controls.Primitives.DragCompletedEventArgs e)
+    {
+        _sidebarWidth = new GridLength(_sidebarDragWidth);
+        SaveUiState();
     }
 
     private void ToggleSidebar()
@@ -703,6 +743,7 @@ public partial class MainWindow : Window
 
     private void Window_Closed(object? sender, EventArgs e)
     {
+        SaveUiState();
         foreach (var active in _activeSessions.Values
                      .Where(active => ReferenceEquals(active.Owner, this)))
         {
