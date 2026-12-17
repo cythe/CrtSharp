@@ -7,6 +7,9 @@ obj/
 # npm
 node_modules/
 
+# 打包输出
+dist/
+
 # WebView2 运行时用户数据（EBWebView 缓存等）
 *.exe.WebView2/
 
