@@ -146,6 +146,9 @@
             <Button Content="复制" Click="CopyTerminal_Click" ToolTip="复制选中内容 (Ctrl+Shift+C)"/>
             <Button Content="粘贴" Click="PasteTerminal_Click" ToolTip="粘贴 (Ctrl+Shift+V)"/>
             <Button Content="清屏" Click="ClearTerminal_Click"/>
+            <Separator/>
+            <Button x:Name="ToggleSidebarButton" Content="隐藏侧栏" Click="ToggleSidebar_Click"
+                    ToolTip="隐藏或显示左侧会话管理栏 (Ctrl+Shift+B)"/>
         </ToolBar>
 
         <StatusBar DockPanel.Dock="Bottom" Background="#007ACC" Foreground="White">
@@ -160,12 +163,12 @@
 
         <Grid>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="260" MinWidth="170"/>
+                <ColumnDefinition x:Name="SidebarColumn" Width="260" MinWidth="170"/>
                 <ColumnDefinition Width="5"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0">
+            <Border x:Name="SidebarPanel" Grid.Column="0" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0">
                 <DockPanel>
                     <Grid DockPanel.Dock="Top" Margin="10,10,8,8">
                         <Grid.ColumnDefinitions>
@@ -216,7 +219,7 @@
                 </DockPanel>
             </Border>
 
-            <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="#3F3F46"/>
+            <GridSplitter x:Name="SidebarSplitter" Grid.Column="1" HorizontalAlignment="Stretch" Background="#3F3F46"/>
 
             <Grid Grid.Column="2" Background="#0C0C0C">
                 <TabControl x:Name="TerminalTabs" Background="#0C0C0C" BorderThickness="0"

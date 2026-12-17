@@ -22,12 +22,54 @@ public partial class MainWindow : Window
     private readonly SessionStore _sessionStore = SharedSessionStore;
     private readonly KnownHostStore _knownHosts = SharedKnownHosts;
     private readonly Dictionary<TabItem, ActiveSession> _activeSessions = [];
+    private GridLength _sidebarWidth = new(260);
+    private bool _sidebarVisible = true;
 
     public MainWindow()
     {
         InitializeComponent();
         SessionList.ItemsSource = _profiles;
         TerminalTabs.PreviewKeyDown += TerminalTabs_PreviewKeyDown;
+    }
+
+    private void ToggleSidebar_Click(object sender, RoutedEventArgs e) => ToggleSidebar();
+
+    private void ToggleSidebar()
+    {
+        if (_sidebarVisible)
+        {
+            if (SidebarColumn.ActualWidth > 0)
+            {
+                _sidebarWidth = new GridLength(SidebarColumn.ActualWidth);
+            }
+            SidebarPanel.Visibility = Visibility.Collapsed;
+            SidebarSplitter.Visibility = Visibility.Collapsed;
+            SidebarColumn.MinWidth = 0;
+            SidebarColumn.Width = new GridLength(0);
+            _sidebarVisible = false;
+            ToggleSidebarButton.Content = "显示侧栏";
+        }
+        else
+        {
+            SidebarColumn.MinWidth = 170;
+            SidebarColumn.Width = _sidebarWidth;
+            SidebarPanel.Visibility = Visibility.Visible;
+            SidebarSplitter.Visibility = Visibility.Visible;
+            _sidebarVisible = true;
+            ToggleSidebarButton.Content = "隐藏侧栏";
+        }
+    }
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        if (e.Key == Key.B &&
+            Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift))
+        {
+            e.Handled = true;
+            ToggleSidebar();
+            return;
+        }
+        base.OnPreviewKeyDown(e);
     }
 
     private async void TerminalTabs_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -128,6 +170,8 @@ public partial class MainWindow : Window
 
     private void WireTerminalEvents(TabItem tab, ActiveSession active)
     {
+        active.Terminal.ToggleSidebarRequested += (_, _) => ToggleSidebar();
+
         active.Terminal.InputReceived += async (_, args) =>
         {
             if (active.Connection.IsConnected)

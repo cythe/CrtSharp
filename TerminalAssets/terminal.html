@@ -72,6 +72,11 @@
       post({ type: 'paste' });
       return false;
     }
+    if (event.ctrlKey && event.shiftKey && event.code === 'KeyB') {
+      event.preventDefault();
+      post({ type: 'toggleSidebar' });
+      return false;
+    }
     return true;
   });
   document.addEventListener('contextmenu', event => {

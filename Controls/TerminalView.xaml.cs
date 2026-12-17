@@ -47,6 +47,7 @@ public partial class TerminalView : UserControl, IDisposable
     public event EventHandler<TerminalResizeEventArgs>? TerminalResized;
     public event EventHandler<TerminalOutputEventArgs>? OutputWritten;
     public event EventHandler? Disposed;
+    public event EventHandler? ToggleSidebarRequested;
 
     public Task InitializeAsync()
     {
@@ -360,6 +361,9 @@ public partial class TerminalView : UserControl, IDisposable
                     break;
                 case "find":
                     await ShowSearchAsync();
+                    break;
+                case "toggleSidebar":
+                    ToggleSidebarRequested?.Invoke(this, EventArgs.Empty);
                     break;
                 case "searchResults":
                     var count = root.GetProperty("count").GetInt32();
