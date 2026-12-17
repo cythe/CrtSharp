@@ -52,7 +52,8 @@ public partial class MainWindow : Window
         else
         {
             SidebarColumn.MinWidth = 170;
-            SidebarColumn.Width = _sidebarWidth;
+            var maxWidth = Math.Max(170, ActualWidth - TerminalColumn.MinWidth - 5 - 40);
+            SidebarColumn.Width = new GridLength(Math.Min(_sidebarWidth.Value, maxWidth));
             SidebarPanel.Visibility = Visibility.Visible;
             SidebarSplitter.Visibility = Visibility.Visible;
             _sidebarVisible = true;
