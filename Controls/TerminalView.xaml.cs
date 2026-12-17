@@ -40,6 +40,7 @@ public partial class TerminalView : UserControl, IDisposable
     private readonly TerminalAppearanceSettings _initialAppearance;
     private Task? _initializeTask;
     private bool _disposed;
+    private bool _recovering;
 
     public TerminalView(SessionProfile profile)
     {
@@ -75,6 +76,7 @@ public partial class TerminalView : UserControl, IDisposable
         Browser.CoreWebView2.Settings.AreBrowserAcceleratorKeysEnabled = false;
         Browser.CoreWebView2.Settings.IsStatusBarEnabled = false;
         Browser.CoreWebView2.WebMessageReceived += OnWebMessageReceived;
+        Browser.CoreWebView2.ProcessFailed += OnProcessFailed;
 
         var assets = Path.Combine(AppContext.BaseDirectory, "TerminalAssets");
         Browser.CoreWebView2.SetVirtualHostNameToFolderMapping(
@@ -282,8 +284,118 @@ public partial class TerminalView : UserControl, IDisposable
         if (Browser.CoreWebView2 is not null)
         {
             Browser.CoreWebView2.WebMessageReceived -= OnWebMessageReceived;
+            Browser.CoreWebView2.ProcessFailed -= OnProcessFailed;
         }
         Browser.Dispose();
+    }
+
+    /// <summary>
+    /// WebView2 渲染进程可能因休眠恢复、显存/GUP 问题等在夜间被终止，
+    /// 表现为所有终端标签变空白但连接仍“已连接”。这里自动重载终端页面并恢复外观。
+    /// </summary>
+    private async void OnProcessFailed(object? sender, CoreWebView2ProcessFailedEventArgs args)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        if (args.ProcessFailedKind is not (
+            CoreWebView2ProcessFailedKind.RenderProcessExited or
+            CoreWebView2ProcessFailedKind.RenderProcessUnresponsive or
+            CoreWebView2ProcessFailedKind.FrameRenderProcessExited or
+            CoreWebView2ProcessFailedKind.BrowserProcessExited))
+        {
+            return;
+        }
+
+        await RecoverRendererAsync(args.ProcessFailedKind);
+    }
+
+    private async Task RecoverRendererAsync(CoreWebView2ProcessFailedKind kind)
+    {
+        if (_recovering || _disposed)
+        {
+            return;
+        }
+
+        _recovering = true;
+        try
+        {
+            var oldCore = Browser.CoreWebView2;
+            if (oldCore is null)
+            {
+                return;
+            }
+
+            var loaded = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            void OnNavigationCompleted(object? s, CoreWebView2NavigationCompletedEventArgs e) =>
+                loaded.TrySetResult(e.IsSuccess);
+
+            oldCore.NavigationCompleted += OnNavigationCompleted;
+            try
+            {
+                if (kind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
+                {
+                    Browser.Source = new Uri("https://crtsharp.assets/terminal.html");
+                }
+                else
+                {
+                    oldCore.Reload();
+                }
+
+                await Task.WhenAny(loaded.Task, Task.Delay(TimeSpan.FromSeconds(10)));
+            }
+            finally
+            {
+                oldCore.NavigationCompleted -= OnNavigationCompleted;
+            }
+
+            if (_disposed)
+            {
+                return;
+            }
+
+            var core = Browser.CoreWebView2;
+            if (core is null)
+            {
+                return;
+            }
+
+            if (!ReferenceEquals(core, oldCore))
+            {
+                oldCore.WebMessageReceived -= OnWebMessageReceived;
+                oldCore.ProcessFailed -= OnProcessFailed;
+                core.Settings.AreDefaultContextMenusEnabled = false;
+                core.Settings.AreDevToolsEnabled = false;
+                core.Settings.AreBrowserAcceleratorKeysEnabled = false;
+                core.Settings.IsStatusBarEnabled = false;
+                core.SetVirtualHostNameToFolderMapping(
+                    "crtsharp.assets",
+                    Path.Combine(AppContext.BaseDirectory, "TerminalAssets"),
+                    CoreWebView2HostResourceAccessKind.DenyCors);
+                core.WebMessageReceived += OnWebMessageReceived;
+                core.ProcessFailed += OnProcessFailed;
+            }
+
+            // 页面加载完成后脚本才会定义 crtXxx 函数，稍等片刻再恢复状态
+            await Task.Delay(150);
+            await core.ExecuteScriptAsync($"window.crtSetScrollback({_scrollbackLines})");
+            await ApplyAppearanceCoreAsync(_initialAppearance);
+            await core.ExecuteScriptAsync("window.crtFocus()");
+            await WriteTextAsync(
+                "\r\n\u001b[33m终端渲染进程异常（" + kind +
+                "），页面已自动重新加载，之前的显示内容已丢失；会话连接仍然保持，可直接继续输入。\u001b[0m\r\n");
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Debug.WriteLine($"RecoverRendererAsync 失败: {exception}");
+        }
+        finally
+        {
+            _recovering = false;
+        }
     }
 
     private async Task PasteClipboardCoreAsync()
