@@ -62,11 +62,6 @@
       post({ type: 'find' });
       return false;
     }
-    if (event.ctrlKey && !event.shiftKey && event.code === 'KeyC' && terminal.hasSelection()) {
-      event.preventDefault();
-      post({ type: 'copy', data: terminal.getSelection() });
-      return false;
-    }
     if (event.ctrlKey && event.shiftKey && event.code === 'KeyC') {
       event.preventDefault();
       post({ type: 'copy', data: terminal.getSelection() });
