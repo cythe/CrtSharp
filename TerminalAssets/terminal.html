@@ -6,12 +6,37 @@
   <link rel="stylesheet" href="vendor/xterm.css">
   <style>
     html, body, #terminal { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #0c0c0c; }
+    /* 彻底隐藏浏览器原生滚动条（WebView2 连接输出后会冒出白色带箭头的系统滚动条） */
+    html, body, #terminal, .xterm, .xterm-scrollable-element { overflow: hidden !important; }
+    ::-webkit-scrollbar { width: 0 !important; height: 0 !important; display: none !important; }
     .xterm { padding: 6px 8px; box-sizing: border-box; }
-    /* 细窄的终端滚动条，贴合暗色主题 */
-    .xterm .xterm-scrollable-element > .scrollbar.vertical { width: 10px !important; }
+    /* 细窄的终端滚动条，贴合暗色主题（颜色直接写在这里，不依赖主题色解析） */
+    .xterm .xterm-scrollable-element > .scrollbar.horizontal { display: none !important; }
+    .xterm .xterm-scrollable-element > .scrollbar.vertical {
+      width: 10px !important;
+      background: transparent !important;
+    }
     .xterm .xterm-scrollable-element > .scrollbar.vertical > .slider {
-      width: 6px !important; left: 2px !important; border-radius: 3px !important;
+      width: 6px !important;
+      left: 2px !important;
+      border-radius: 3px !important;
+      background: rgba(255, 255, 255, 0.16) !important;
       transition: background 120ms linear;
+    }
+    .xterm .xterm-scrollable-element > .scrollbar.vertical > .slider:hover {
+      background: rgba(255, 255, 255, 0.28) !important;
+    }
+    .xterm .xterm-scrollable-element > .scrollbar.vertical > .slider.active {
+      background: rgba(255, 255, 255, 0.40) !important;
+    }
+    body[data-theme="Light"] .xterm .xterm-scrollable-element > .scrollbar.vertical > .slider {
+      background: rgba(0, 0, 0, 0.20) !important;
+    }
+    body[data-theme="Light"] .xterm .xterm-scrollable-element > .scrollbar.vertical > .slider:hover {
+      background: rgba(0, 0, 0, 0.32) !important;
+    }
+    body[data-theme="Light"] .xterm .xterm-scrollable-element > .scrollbar.vertical > .slider.active {
+      background: rgba(0, 0, 0, 0.44) !important;
     }
   </style>
 </head>
@@ -157,6 +182,7 @@
     terminal.options.cursorStyle = ['block', 'underline', 'bar'].includes(settings.cursorStyle)
       ? settings.cursorStyle : 'block';
     terminal.options.cursorBlink = Boolean(settings.cursorBlink);
+    document.body.dataset.theme = settings.theme || 'Dark';
     document.body.style.background = theme.background;
     requestAnimationFrame(() => fitAddon.fit());
   };
