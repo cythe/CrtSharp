@@ -37,6 +37,8 @@ public sealed class SessionProfile
     public bool DtrEnable { get; set; } = true;
     public bool RtsEnable { get; set; } = true;
     public int ScrollbackLines { get; set; } = 200_000;
+    public bool SshKeepAliveEnabled { get; set; } = true;
+    public int SshKeepAliveIntervalSeconds { get; set; } = 60;
     public string TerminalFontFamily { get; set; } = "Cascadia Mono";
     public int TerminalFontSize { get; set; } = 14;
     public TerminalColorTheme TerminalTheme { get; set; } = TerminalColorTheme.Dark;
@@ -71,6 +73,8 @@ public sealed class SessionProfile
         DtrEnable = DtrEnable,
         RtsEnable = RtsEnable,
         ScrollbackLines = ScrollbackLines,
+        SshKeepAliveEnabled = SshKeepAliveEnabled,
+        SshKeepAliveIntervalSeconds = SshKeepAliveIntervalSeconds,
         TerminalFontFamily = TerminalFontFamily,
         TerminalFontSize = TerminalFontSize,
         TerminalTheme = TerminalTheme,

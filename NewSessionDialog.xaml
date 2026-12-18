@@ -212,6 +212,10 @@
                         <TextBlock Text="密钥口令（无口令可留空，不保存）"/>
                         <PasswordBox x:Name="PrivateKeyPassphraseBox"/>
                     </StackPanel>
+                    <CheckBox x:Name="SshKeepAliveBox" Margin="0,0,0,6"
+                              Content="定期发送 SSH 保活包（防止空闲连接被断开）"/>
+                    <TextBlock Text="保活间隔（秒，10 ~ 3600）"/>
+                    <TextBox x:Name="SshKeepAliveIntervalBox"/>
                 </StackPanel>
             </Grid>
         </Border>

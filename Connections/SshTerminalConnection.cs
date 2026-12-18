@@ -48,6 +48,11 @@ public sealed class SshTerminalConnection : ITerminalConnection
         };
 
         var client = new SshClient(connectionInfo);
+        if (_profile.SshKeepAliveEnabled)
+        {
+            var seconds = Math.Clamp(_profile.SshKeepAliveIntervalSeconds, 10, 3600);
+            client.KeepAliveInterval = TimeSpan.FromSeconds(seconds);
+        }
         client.HostKeyReceived += (_, args) =>
         {
             var details = new HostKeyDetails(

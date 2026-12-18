@@ -111,6 +111,8 @@ public partial class NewSessionDialog : Window
         DtrEnableBox.IsChecked = value.DtrEnable;
         RtsEnableBox.IsChecked = value.RtsEnable;
         ScrollbackLinesBox.Text = value.ScrollbackLines.ToString();
+        SshKeepAliveBox.IsChecked = value.SshKeepAliveEnabled;
+        SshKeepAliveIntervalBox.Text = value.SshKeepAliveIntervalSeconds.ToString();
         _lastProtocol = value.Protocol;
         UpdateProtocolUi(value.Protocol, setDefaultPort: false);
         UpdateAuthenticationUi(value.SshAuthentication);
@@ -319,6 +321,18 @@ public partial class NewSessionDialog : Window
             return;
         }
         profile.ScrollbackLines = scrollbackLines;
+        if (protocol == ConnectionProtocol.Ssh &&
+            !TryParseNumber(SshKeepAliveIntervalBox.Text, 10, 3600, out var keepAliveSeconds))
+        {
+            ValidationText.Text = "SSH 保活间隔必须是 10 ~ 3600 之间的整数（秒）。";
+            SshKeepAliveIntervalBox.Focus();
+            return;
+        }
+        if (protocol == ConnectionProtocol.Ssh)
+        {
+            profile.SshKeepAliveEnabled = SshKeepAliveBox.IsChecked == true;
+            profile.SshKeepAliveIntervalSeconds = int.Parse(SshKeepAliveIntervalBox.Text);
+        }
         profile.TerminalFontFamily = _terminalAppearance.FontFamily;
         profile.TerminalFontSize = _terminalAppearance.FontSize;
         profile.TerminalTheme = _terminalAppearance.Theme;
