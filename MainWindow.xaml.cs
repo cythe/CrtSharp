@@ -174,9 +174,6 @@ public partial class MainWindow : Window
     private async void NewSession_Click(object sender, RoutedEventArgs e) =>
         await ShowConnectionDialogAsync();
 
-    private async void NewCommand_Executed(object sender, ExecutedRoutedEventArgs e) =>
-        await ShowConnectionDialogAsync();
-
     private async Task ShowConnectionDialogAsync(SessionProfile? source = null)
     {
         var dialog = new NewSessionDialog(source) { Owner = this };
