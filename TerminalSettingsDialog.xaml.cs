@@ -113,6 +113,34 @@ public partial class TerminalSettingsDialog : Window
         DialogResult = true;
     }
 
+    private bool _normalizingSeparator;
+
+    private void WordSeparatorBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_normalizingSeparator)
+        {
+            return;
+        }
+
+        var normalized = WordSeparatorHelper.Normalize(WordSeparatorBox.Text);
+        if (normalized == WordSeparatorBox.Text)
+        {
+            return;
+        }
+
+        var caret = WordSeparatorBox.CaretIndex;
+        _normalizingSeparator = true;
+        try
+        {
+            WordSeparatorBox.Text = normalized;
+            WordSeparatorBox.CaretIndex = Math.Min(normalized.Length, caret);
+        }
+        finally
+        {
+            _normalizingSeparator = false;
+        }
+    }
+
     private void RestoreWordSeparator_Click(object sender, RoutedEventArgs e) =>
         WordSeparatorBox.Text = TerminalAppearanceSettings.DefaultWordSeparator;
 

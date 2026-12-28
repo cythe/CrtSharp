@@ -156,7 +156,8 @@
                 </Grid.ColumnDefinitions>
                 <TextBox x:Name="WordSeparatorBox" Grid.Column="0" Padding="6,4"
                          FontFamily="Cascadia Mono, Consolas"
-                         Background="#333333" Foreground="White" CaretBrush="White" BorderBrush="#555555"/>
+                         Background="#333333" Foreground="White" CaretBrush="White" BorderBrush="#555555"
+                         TextChanged="WordSeparatorBox_TextChanged"/>
                 <Button Grid.Column="1" Content="恢复默认" Padding="12,6" Margin="8,0,0,0" Click="RestoreWordSeparator_Click"/>
             </Grid>
             <TextBlock Margin="0,4,0,0" FontSize="11" Foreground="#AAAAAA" TextWrapping="Wrap"
