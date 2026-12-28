@@ -91,7 +91,7 @@ public sealed class SessionProfile
         TerminalCursorStyle,
         TerminalCursorBlink,
         TerminalPreviewText,
-        TerminalWordSeparator ?? TerminalAppearanceSettings.DefaultWordSeparator);
+        WordSeparatorHelper.Normalize(TerminalWordSeparator ?? TerminalAppearanceSettings.DefaultWordSeparator));
 
     private static string ParityCode(Parity parity) => parity switch
     {

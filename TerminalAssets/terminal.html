@@ -46,6 +46,26 @@
 <script src="vendor/addon-fit.js"></script>
 <script src="vendor/addon-search.js"></script>
 <script>
+  // 中文标点与英文标点等价：分隔符里出现某个英文标点时，对应的中文标点自动生效
+  const WORD_SEPARATOR_ALIASES = {
+    ',': '，', '.': '。．', ':': '：', ';': '；', '!': '！', '?': '？',
+    '(': '（', ')': '）', '[': '【〔［', ']': '】〕］', '{': '｛', '}': '｝',
+    '<': '《〈', '>': '》〉', '"': '“”＂', "'": '‘’＇',
+    '/': '／', '\\': '＼、', '|': '｜', '&': '＆', '#': '＃', '@': '＠',
+    '~': '～', '$': '＄', '%': '％', '^': '＾', '_': '＿', '-': '－',
+    '=': '＝', '+': '＋', '*': '＊', ' ': '　', '`': '｀'
+  };
+  const expandWordSeparator = value => {
+    const seen = new Set();
+    let result = '';
+    for (const ch of String(value ?? '')) {
+      for (const c of [ch, ...(WORD_SEPARATOR_ALIASES[ch] || '')]) {
+        if (!seen.has(c)) { seen.add(c); result += c; }
+      }
+    }
+    return result;
+  };
+
   const terminal = new Terminal({
     allowProposedApi: true,
     convertEol: false,
@@ -55,7 +75,7 @@
     fontSize: 14,
     letterSpacing: 0,
     lineHeight: 1.1,
-    wordSeparator: ' /\\:@~$#&|;,()[]{}<>\'"`',
+    wordSeparator: expandWordSeparator(' /\\:@~$#&|;,()[]{}<>\'"`'),
     scrollback: 10000,
     tabStopWidth: 8,
     theme: {
@@ -74,6 +94,71 @@
   terminal.loadAddon(fitAddon);
   terminal.loadAddon(searchAddon);
   terminal.open(document.getElementById('terminal'));
+  // xterm.js 6.0.0 的 _getWordAt 在有宽字符（如中文标点）作为分隔符时左右扫描的边界算错，
+  // 这里用基于单元格列的算法替换它：全角标点仍按整体宽度识别，双击词边界才正确。
+  (() => {
+    const selectionService = terminal._core && terminal._core._selectionService;
+    if (!selectionService || typeof selectionService._getWordAt !== 'function') return;
+    selectionService._getWordAt = function (coords, allowWhitespaceOnlySelection, followWrappedLinesAbove = true, followWrappedLinesBelow = true) {
+      const cols = terminal.cols;
+      const buffer = terminal.buffer.active;
+      const separator = terminal.options.wordSeparator || '';
+      const wordAt = (x, y, allowWs, above, below) => {
+        if (x < 0 || x >= cols) return undefined;
+        const line = buffer.getLine(y);
+        if (!line) return undefined;
+        let cell = line.getCell(x);
+        if (!cell) return undefined;
+        if (cell.getWidth() === 0 && x > 0) { x--; cell = line.getCell(x); }
+        const chars = cell.getChars();
+        if (chars === ' ') {
+          if (!allowWs) return undefined;
+          let s = x, e = x;
+          while (s > 0 && line.getCell(s - 1) && line.getCell(s - 1).getWidth() === 1 && line.getCell(s - 1).getChars() === ' ') s--;
+          while (e < cols - 1 && line.getCell(e + 1) && line.getCell(e + 1).getWidth() === 1 && line.getCell(e + 1).getChars() === ' ') e++;
+          return { start: s, length: e - s + 1 };
+        }
+        if (separator.indexOf(chars) >= 0) return { start: x, length: Math.max(1, cell.getWidth()) };
+        let s = x, e = x + Math.max(1, cell.getWidth()) - 1;
+        while (s > 0) {
+          let prev = s - 1;
+          let pc = line.getCell(prev);
+          if (!pc) break;
+          if (pc.getWidth() === 0) { prev--; pc = line.getCell(prev); if (!pc) break; }
+          if (separator.indexOf(pc.getChars()) >= 0) break;
+          s = prev;
+        }
+        while (e < cols - 1) {
+          let next = e + 1;
+          let nc = line.getCell(next);
+          if (!nc) break;
+          if (nc.getWidth() === 0) { next++; nc = line.getCell(next); if (!nc) break; }
+          if (separator.indexOf(nc.getChars()) >= 0) break;
+          e = next + Math.max(1, nc.getWidth()) - 1;
+        }
+        let start = s;
+        let length = Math.min(e, cols - 1) - s + 1;
+        if (above && s === 0 && line.isWrapped) {
+          const prevLine = buffer.getLine(y - 1);
+          const lastCell = prevLine && prevLine.getCell(cols - 1);
+          if (lastCell && lastCell.getChars() !== ' ' && separator.indexOf(lastCell.getChars()) < 0) {
+            const pw = wordAt(cols - 1, y - 1, false, true, false);
+            if (pw) { const offset = cols - pw.start; start -= offset; length += offset; }
+          }
+        }
+        if (below && e >= cols - 1) {
+          const nextLine = buffer.getLine(y + 1);
+          const nextCell = nextLine && nextLine.isWrapped && nextLine.getCell(0);
+          if (nextCell && nextCell.getChars() !== ' ' && separator.indexOf(nextCell.getChars()) < 0) {
+            const nw = wordAt(0, y + 1, false, false, true);
+            if (nw) length += Math.max(0, nw.start) + nw.length;
+          }
+        }
+        return { start, length };
+      };
+      return wordAt(coords[0], coords[1], allowWhitespaceOnlySelection, followWrappedLinesAbove, followWrappedLinesBelow);
+    };
+  })();
 
   const post = message => window.chrome.webview.postMessage(message);
   const searchDecorations = {
@@ -184,7 +269,7 @@
       ? settings.cursorStyle : 'block';
     terminal.options.cursorBlink = Boolean(settings.cursorBlink);
     if (typeof settings.wordSeparator === 'string') {
-      terminal.options.wordSeparator = settings.wordSeparator;
+      terminal.options.wordSeparator = expandWordSeparator(settings.wordSeparator);
     }
     document.body.dataset.theme = settings.theme || 'Dark';
     document.body.style.background = theme.background;

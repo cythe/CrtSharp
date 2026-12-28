@@ -109,7 +109,7 @@ public partial class TerminalSettingsDialog : Window
             PreviewText.Text,
             string.IsNullOrEmpty(WordSeparatorBox.Text)
                 ? TerminalAppearanceSettings.DefaultWordSeparator
-                : WordSeparatorBox.Text);
+                : WordSeparatorHelper.Normalize(WordSeparatorBox.Text));
         DialogResult = true;
     }
 
